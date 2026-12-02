@@ -1,5 +1,16 @@
+require('dotenv').config();
+const mongoose = require('mongoose');
 const express = require('express');
 const app = express();
+
+const Book = require('./models/book');
+
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log('Connexion à MongoDB réussie !'))
+  .catch(error => console.error(
+    'Connexion à MongoDB échouée :',
+    error.message
+  ));
 
 app.use(express.json());
 
@@ -11,32 +22,32 @@ app.use((req, res, next) => {
 });
 
 app.post('/api/books', (req, res, next) => {
-  console.log(req.body);
-  res.status(201).json({
-    message: 'Objet créé !'
+  const book = new Book({
+    ...req.body
   });
+  book.save()
+    .then(() => {
+      res.status(201).json({
+        message: 'Livre ajouté avec succès !'
+      });
+    })
+    .catch(error => {
+      res.status(400).json({
+        error: error
+      });
+    });
 });
 
 app.get('/api/books', (req, res, next) => {
-  const books = [
-    {
-        userId : '',
-        title : 'Le Seigneur des anneaux',
-        author :'J.R.R. Tolkien',
-        imageUrl :'',
-        year:1954,
-        genre:'fantasy',
-        ratings : [
-            {
-                userId :'',
-                grade :'note donnée à un livre',
-            }
-        ] - 'notes données à un livre',
-        averageRating :'note moyenne du livre',
-    },
-    
-  ];
-  res.status(200).json(books);
+  Book.find()
+    .then(books => {
+      res.status(200).json(books);
+    })
+    .catch(error => {
+      res.status(400).json({
+        error: error
+      });
+    });
 });
 
 module.exports = app;
